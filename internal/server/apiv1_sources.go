@@ -7,6 +7,7 @@ import (
 
 	"github.com/brogergvhs/kaodoku/internal/catalog"
 	"github.com/brogergvhs/kaodoku/internal/jobs"
+	"github.com/brogergvhs/kaodoku/internal/library"
 	"github.com/brogergvhs/kaodoku/internal/service"
 )
 
@@ -19,7 +20,9 @@ type linkedSourceDTO struct {
 	URL      string `json:"url"`
 	Active   bool   `json:"active"`
 	sourceIssue
-	FetchError string `json:"fetch_error,omitempty"`
+	FetchError    string `json:"fetch_error,omitempty"`
+	Chapters      int    `json:"chapters,omitempty"`
+	ChaptersNamed int    `json:"chapters_named,omitempty"`
 }
 
 type titleMatchDTO struct {
@@ -72,6 +75,8 @@ func (a *apiV1) titleSources(w http.ResponseWriter, r *http.Request) {
 		}
 		if dto.Active {
 			dto.FetchError = title.FetchError
+			chs, _ := a.svc.TitleChapters(ctx, id)
+			dto.ChaptersNamed, dto.Chapters = library.NamedChapters(chs, l.URL)
 		}
 		out.Linked = append(out.Linked, dto)
 	}

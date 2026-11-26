@@ -348,8 +348,16 @@ struct LinkedSource: Decodable, Identifiable {
   var active: Bool
   var sourceStatus: String?
   var fetchError: String?
+  var chapters: Int?
+  var chaptersNamed: Int?
   var id: String {
     url
+  }
+
+  var namesSummary: String? {
+    guard let total = chapters, total > 0 else { return nil }
+    let named = chaptersNamed ?? 0
+    return named == total ? "all \(total) chapters named" : named == 0 ? "no chapter names" : "\(named)/\(total) chapters named"
   }
 }
 

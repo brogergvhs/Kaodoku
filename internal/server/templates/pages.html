@@ -649,7 +649,7 @@
       {{range .LinkedSources}}
       <div class="flex items-center gap-3 py-2">
         <div class="min-w-0 flex-1">
-          <div class="flex flex-wrap items-center gap-2 text-sm font-medium">{{.Name}}{{if .Active}} <span class="badge badge-success badge-soft badge-sm">active</span>{{end}}{{template "sourceIssueBadge" .}}{{with .FetchError}}<span class="badge badge-error badge-soft badge-sm" title="{{.}}">refresh failing</span>{{end}}</div>
+          <div class="flex flex-wrap items-center gap-2 text-sm font-medium">{{.Name}}{{if .Active}} <span class="badge badge-success badge-soft badge-sm">active</span>{{end}}{{template "sourceIssueBadge" .}}{{with .FetchError}}<span class="badge badge-error badge-soft badge-sm" title="{{.}}">refresh failing</span>{{end}}{{if .Chapters}}<span class="text-xs font-normal text-base-content/50">{{if eq .Named .Chapters}}all {{.Chapters}} chapters named{{else if .Named}}{{.Named}}/{{.Chapters}} chapters named{{else}}no chapter names{{end}}</span>{{end}}</div>
           <a class="block truncate text-xs text-base-content/50 link-hover" href="{{.URL}}" target="_blank" rel="noreferrer noopener" title="{{.URL}}">{{.URL}}</a>
         </div>
         <div class="flex shrink-0 gap-1">

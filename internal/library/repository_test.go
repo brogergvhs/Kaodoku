@@ -851,3 +851,24 @@ func TestApplyReadMarksMatchesPerPageMarks(t *testing.T) {
 		t.Fatalf("batched progress = %s, per-page progress = %s, want 3 3 3 1 0", got, want)
 	}
 }
+
+func TestNamedChapters(t *testing.T) {
+	ch := func(url, label, title string) ChapterStatus {
+		return ChapterStatus{Chapter: Chapter{URL: url, Label: label, Title: title}}
+	}
+	list := []ChapterStatus{
+		ch("https://a.test/c/1", "1", "Chapter 1 - The Beginning"),
+		ch("https://a.test/c/2", "2", "Chapter 2"),
+		ch("https://a.test/c/2.5", "2.5", "Ch. 2.5 NEW"),
+		ch("https://a.test/c/os", "Oneshot", "Chapter Oneshot"),
+		ch("https://www.a.test/c/3", "3", "Vol.1 Ch.3: Rain"),
+		ch("https://b.test/c/4", "4", "Chapter 4 - Elsewhere"),
+		ch("local:x", "5", "Chapter 5 - Local"),
+	}
+	if named, total := NamedChapters(list, "https://a.test/manga/x"); named != 2 || total != 5 {
+		t.Fatalf("got %d/%d named, want 2/5", named, total)
+	}
+	if named, total := NamedChapters(list, "pending:t1"); named != 0 || total != 0 {
+		t.Fatalf("pending source counted %d/%d", named, total)
+	}
+}

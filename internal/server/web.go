@@ -164,6 +164,8 @@ type linkedSourceView struct {
 	Active   bool // the source used for refresh/download
 	sourceIssue
 	FetchError string
+	Named      int
+	Chapters   int
 }
 
 type sourceIssue struct {
@@ -2986,6 +2988,8 @@ func (u *webUI) linkedSourceViews(ctx context.Context, title library.Title) []li
 		}
 		if v.Active {
 			v.FetchError = title.FetchError
+			chs, _ := u.svc.TitleChapters(ctx, title.ID)
+			v.Named, v.Chapters = library.NamedChapters(chs, l.URL)
 		}
 		out = append(out, v)
 	}

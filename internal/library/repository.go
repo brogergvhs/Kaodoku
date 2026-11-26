@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/brogergvhs/kaodoku/internal/auth"
 	"github.com/brogergvhs/kaodoku/internal/chapters"
@@ -475,6 +476,36 @@ func chapterHost(raw string) string {
 		return ""
 	}
 	return strings.TrimPrefix(strings.ToLower(u.Host), "www.")
+}
+
+func NamedChapters(list []ChapterStatus, sourceURL string) (named, total int) {
+	host := chapterHost(sourceURL)
+	if host == "" {
+		return 0, 0
+	}
+	for _, c := range list {
+		if chapterHost(c.URL) != host {
+			continue
+		}
+		total++
+		if chapterNamed(c.Title, c.Label) {
+			named++
+		}
+	}
+	return named, total
+}
+
+var chapterFiller = map[string]bool{"chapter": true, "chap": true, "ch": true, "episode": true, "ep": true, "vol": true, "volume": true, "part": true, "new": true}
+
+func chapterNamed(title, label string) bool {
+	label = strings.ToLower(label)
+	words := strings.FieldsFunc(strings.ToLower(title), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsNumber(r) })
+	for _, w := range words {
+		if !chapterFiller[w] && !strings.Contains(label, w) && strings.IndexFunc(w, unicode.IsLetter) >= 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // SetRefreshInterval sets a title's custom refresh cadence; empty means follow

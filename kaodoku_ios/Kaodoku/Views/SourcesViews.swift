@@ -38,6 +38,9 @@ struct TitleSourcesSheet: View {
                         Badge(text: "refresh failing", style: .error)
                       }
                     }
+                    if let names = link.namesSummary {
+                      Text(names).font(.caption2).foregroundStyle(.secondary)
+                    }
                     if let url = URL(string: link.url) {
                       Link(link.url, destination: url).font(.caption2).lineLimit(1).buttonStyle(.borderless)
                     } else {
