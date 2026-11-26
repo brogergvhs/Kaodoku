@@ -96,7 +96,7 @@ struct TitleSourcesSheet: View {
             }
             Section("Link a page URL") {
               Picker("Source", selection: $linkSource) {
-                Text("Choose...").tag(SourcePick?.none)
+                Text("Auto-detect").tag(SourcePick?.none)
                 ForEach(data.sources) { Text($0.name).tag(Optional($0)) }
               }
               TextField("https://...", text: $linkURL)
@@ -104,7 +104,7 @@ struct TitleSourcesSheet: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
               Button("Link this page") { linkByURL() }
-                .disabled(linkSource == nil || linkURL.isEmpty || busy)
+                .disabled(linkURL.isEmpty || busy)
             }
           }
           if let error {
@@ -157,9 +157,8 @@ struct TitleSourcesSheet: View {
   }
 
   private func linkByURL() {
-    guard let source = linkSource else { return }
     post("/api/v1/library/\(titleID)/sources/link-url",
-         body: ["source_id": source.id, "url": linkURL.trimmingCharacters(in: .whitespaces)])
+         body: ["source_id": linkSource?.id ?? "", "url": linkURL.trimmingCharacters(in: .whitespaces)])
     {
       onChanged()
       dismiss()

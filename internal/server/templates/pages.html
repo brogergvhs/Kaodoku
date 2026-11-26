@@ -686,7 +686,7 @@
         <form hx-post="/ui/library/{{.Title.ID}}/verify-source" hx-target="#verify-{{.Title.ID}}" hx-indicator="#verify-spin" class="grid gap-2">
           <span class="text-xs text-base-content/60">Paste a specific manga page URL — it is checked before linking</span>
           <div class="flex flex-wrap items-center gap-2">
-            <select name="source_id" class="select select-sm shrink-0">{{range .LinkSources}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select>
+            <select name="source_id" class="select select-sm shrink-0"><option value="">Auto-detect</option>{{range .LinkSources}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select>
             <input name="url" class="input input-sm min-w-40 flex-1" placeholder="https://source/manga/..." required>
             <button class="btn btn-sm btn-outline max-sm:w-full">Check &amp; link</button>
             <span id="verify-spin" class="htmx-indicator loading loading-sm"></span>
@@ -718,7 +718,7 @@
   {{if .Result.Error}}<div class="alert alert-error alert-soft">{{.Result.Error}}</div>{{end}}
   {{if gt .Result.ChaptersFound 0}}
   <div class="flex items-center justify-between gap-2 flex-wrap">
-    <span>Found <strong>{{.Result.ChaptersFound}}</strong> chapters · {{if eq .Result.ChaptersNamed .Result.ChaptersFound}}all named{{else if .Result.ChaptersNamed}}{{.Result.ChaptersNamed}}/{{.Result.ChaptersFound}} named{{else}}no chapter names{{end}}{{if .Result.SampleChapter}} · first: {{.Result.SampleChapter}}{{end}}</span>
+    <span>Found <strong>{{.Result.ChaptersFound}}</strong> chapters{{with .Source}} on {{.}}{{end}} · {{if eq .Result.ChaptersNamed .Result.ChaptersFound}}all named{{else if .Result.ChaptersNamed}}{{.Result.ChaptersNamed}}/{{.Result.ChaptersFound}} named{{else}}no chapter names{{end}}{{if .Result.SampleChapter}} · first: {{.Result.SampleChapter}}{{end}}</span>
     <button class="btn btn-sm btn-primary" hx-post="/ui/library/{{.TitleID}}/link-source-url" hx-vals='{"source_id":"{{.SourceID}}","url":"{{.URL}}"}' hx-swap="none">Link this page</button>
   </div>
   {{end}}

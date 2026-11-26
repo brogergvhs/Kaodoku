@@ -154,6 +154,7 @@ type sourceRowView struct {
 type sourceProbeView struct {
 	TitleID  int64
 	SourceID string
+	Source   string
 	URL      string
 	Result   service.SourceTestResult
 }
@@ -3810,12 +3811,12 @@ func (u *webUI) srcVerifyURL(w http.ResponseWriter, r *http.Request) {
 	}
 	sourceID := strings.TrimSpace(r.FormValue("source_id"))
 	rawURL := strings.TrimSpace(r.FormValue("url"))
-	res, err := u.svc.VerifySourceURL(r.Context(), sourceID, rawURL)
+	res, src, err := u.svc.VerifySourceURL(r.Context(), sourceID, rawURL)
 	if err != nil {
 		u.fail(w, err)
 		return
 	}
-	u.frag(w, "sourceProbe", sourceProbeView{TitleID: id, SourceID: sourceID, URL: rawURL, Result: res})
+	u.frag(w, "sourceProbe", sourceProbeView{TitleID: id, SourceID: src.ID, Source: src.Name, URL: rawURL, Result: res})
 }
 
 func (u *webUI) linkSourceURL(w http.ResponseWriter, r *http.Request) {

@@ -1508,20 +1508,20 @@ func (s *JobService) VerifySource(ctx context.Context, cfg *config.Config, logSv
 
 // VerifySourceURL probes a user-specified manga URL within a chosen source,
 // reporting how many chapters it finds so the user can confirm before linking.
-func (s *JobService) VerifySourceURL(ctx context.Context, sourceID, rawURL string) (SourceTestResult, error) {
+func (s *JobService) VerifySourceURL(ctx context.Context, sourceID, rawURL string) (SourceTestResult, sources.Source, error) {
 	src, err := s.sourceForURL(ctx, sourceID, rawURL)
 	if err != nil {
-		return SourceTestResult{}, err
+		return SourceTestResult{}, src, err
 	}
 	cfg, logSvc, err := s.RuntimeConfig(ctx)
 	if err != nil {
-		return SourceTestResult{}, err
+		return SourceTestResult{}, src, err
 	}
 	profile := src.Profile
 	profile.SampleMangaURL = strings.TrimSpace(rawURL)
 	useSolver := src.RequiresBrowserSolver || src.ChapterFetch == sources.FetchSolver
 	useBrowser := src.RequiresBrowserDownload || src.ImageFetch == sources.FetchBrowser
-	return s.src.TestProfile(ctx, cfg, logSvc, profile, useSolver, useBrowser), nil
+	return s.src.TestProfile(ctx, cfg, logSvc, profile, useSolver, useBrowser), src, nil
 }
 
 // LinkTitleSourceURL links a title to a user-specified URL served by a chosen
@@ -1549,6 +1549,16 @@ func (s *JobService) sourceForURL(ctx context.Context, sourceID, rawURL string) 
 	rawURL = strings.TrimSpace(rawURL)
 	if u, err := url.ParseRequestURI(rawURL); err != nil || !strings.HasPrefix(u.Scheme, "http") {
 		return sources.Source{}, fmt.Errorf("enter a full http(s) URL")
+	}
+	if strings.TrimSpace(sourceID) == "" {
+		list, err := s.src.ListSources(ctx)
+		if err != nil {
+			return sources.Source{}, err
+		}
+		if src, ok := MatchSourceForURL(list, rawURL); ok {
+			return src, nil
+		}
+		return sources.Source{}, fmt.Errorf("no enabled source matches that URL — pick one manually")
 	}
 	src, err := s.src.GetSource(ctx, sourceID)
 	if err != nil {
