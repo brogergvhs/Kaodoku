@@ -16,6 +16,7 @@ import (
 	"github.com/brogergvhs/kaodoku/internal/config"
 	"github.com/brogergvhs/kaodoku/internal/database"
 	"github.com/brogergvhs/kaodoku/internal/kotatsu"
+	"github.com/brogergvhs/kaodoku/internal/library"
 	"github.com/brogergvhs/kaodoku/internal/sources"
 	"github.com/brogergvhs/kaodoku/internal/ui"
 )
@@ -44,6 +45,7 @@ func newSourceService(db database.Handle) *sourceService {
 // SourceTestResult is a live probe of a candidate (possibly unsaved) source.
 type SourceTestResult struct {
 	ChaptersFound   int      `json:"chapters_found"`
+	ChaptersNamed   int      `json:"chapters_named"`
 	SampleChapter   string   `json:"sample_chapter,omitempty"`
 	Images          []string `json:"images,omitempty"`
 	ImageExtensions []string `json:"image_extensions,omitempty"`
@@ -72,6 +74,11 @@ func (s *sourceService) TestProfile(ctx context.Context, cfg *config.Config, log
 		return res
 	}
 	res.ChaptersFound = len(list)
+	for _, c := range list {
+		if library.ChapterNamed(c.Title, c.Label) {
+			res.ChaptersNamed++
+		}
+	}
 	if len(list) == 0 {
 		res.Error = "no chapters found — the site may need FlareSolverr, or the manga URL is wrong"
 		return res

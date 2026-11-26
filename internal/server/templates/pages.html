@@ -718,7 +718,7 @@
   {{if .Result.Error}}<div class="alert alert-error alert-soft">{{.Result.Error}}</div>{{end}}
   {{if gt .Result.ChaptersFound 0}}
   <div class="flex items-center justify-between gap-2 flex-wrap">
-    <span>Found <strong>{{.Result.ChaptersFound}}</strong> chapters{{if .Result.SampleChapter}} · first: {{.Result.SampleChapter}}{{end}}</span>
+    <span>Found <strong>{{.Result.ChaptersFound}}</strong> chapters · {{if eq .Result.ChaptersNamed .Result.ChaptersFound}}all named{{else if .Result.ChaptersNamed}}{{.Result.ChaptersNamed}}/{{.Result.ChaptersFound}} named{{else}}no chapter names{{end}}{{if .Result.SampleChapter}} · first: {{.Result.SampleChapter}}{{end}}</span>
     <button class="btn btn-sm btn-primary" hx-post="/ui/library/{{.TitleID}}/link-source-url" hx-vals='{"source_id":"{{.SourceID}}","url":"{{.URL}}"}' hx-swap="none">Link this page</button>
   </div>
   {{end}}

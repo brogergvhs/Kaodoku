@@ -488,7 +488,7 @@ func NamedChapters(list []ChapterStatus, sourceURL string) (named, total int) {
 			continue
 		}
 		total++
-		if chapterNamed(c.Title, c.Label) {
+		if ChapterNamed(c.Title, c.Label) {
 			named++
 		}
 	}
@@ -497,7 +497,7 @@ func NamedChapters(list []ChapterStatus, sourceURL string) (named, total int) {
 
 var chapterFiller = map[string]bool{"chapter": true, "chap": true, "ch": true, "episode": true, "ep": true, "vol": true, "volume": true, "part": true, "new": true}
 
-func chapterNamed(title, label string) bool {
+func ChapterNamed(title, label string) bool {
 	label = strings.ToLower(label)
 	words := strings.FieldsFunc(strings.ToLower(title), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsNumber(r) })
 	for _, w := range words {
