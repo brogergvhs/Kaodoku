@@ -129,7 +129,7 @@ struct BarView: View {
 
 /// Badge mirrors the web badge variants (soft / ghost / outline / warning).
 struct Badge: View {
-  enum Style { case soft, ghost, outline, warning }
+  enum Style { case soft, ghost, outline, warning, error }
   let text: String
   var style: Style = .ghost
 
@@ -143,10 +143,11 @@ struct Badge: View {
         case .soft: Capsule().fill(Theme.primary.opacity(0.18))
         case .ghost: Capsule().fill(Theme.neutral)
         case .warning: Capsule().fill(Theme.warning.opacity(0.2))
+        case .error: Capsule().fill(Theme.error.opacity(0.2))
         case .outline: Capsule().strokeBorder(Theme.line)
         }
       }
-      .foregroundStyle(style == .soft ? Theme.primary : style == .warning ? Theme.warning : .primary)
+      .foregroundStyle(style == .soft ? Theme.primary : style == .warning ? Theme.warning : style == .error ? Theme.error : .primary)
   }
 }
 

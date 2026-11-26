@@ -18,6 +18,7 @@
     <div class="flex items-center gap-3 py-2">
       <div class="min-w-0 flex-1">
         <div class="flex flex-wrap items-center gap-x-2 text-sm font-medium">{{.SourceID}}
+          {{template "sourceIssueBadge" (index $.Issues .SourceID)}}
           <span class="text-xs font-normal text-base-content/50">{{.ChaptersFound}} chapters · {{confidence .Confidence}}</span>
         </div>
         <div class="truncate text-xs text-base-content/50" title="{{.SourceURL}}">{{.SourceURL}}</div>
@@ -202,6 +203,8 @@
 {{- else if eq . "broken"}}<span class="badge badge-error badge-soft">broken</span>
 {{- else}}<span class="badge badge-ghost">{{orUnknown .}}</span>{{end -}}
 {{end}}
+
+{{define "sourceIssueBadge"}}{{if .SourceStatus}}<span class="badge badge-sm {{if eq .SourceStatus "disabled"}}badge-ghost{{else if eq .SourceStatus "broken"}}badge-error badge-soft{{else if eq .SourceStatus "requires_cf"}}badge-info badge-soft{{else}}badge-warning badge-soft{{end}}"{{with .SourceError}} title="{{.}}"{{end}}>{{if eq .SourceStatus "requires_cf"}}requires cf{{else}}{{.SourceStatus}}{{end}}</span>{{end}}{{end}}
 
 {{define "sourceSteps"}}
 {{$failed := false}}{{range .VerifySteps}}{{if eq .Status "failed"}}{{$failed = true}}{{end}}{{end}}

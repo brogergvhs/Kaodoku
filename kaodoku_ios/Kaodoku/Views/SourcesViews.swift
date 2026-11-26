@@ -33,6 +33,10 @@ struct TitleSourcesSheet: View {
                       if link.active {
                         Badge(text: "active", style: .soft)
                       }
+                      SourceIssueBadge(status: link.sourceStatus)
+                      if link.fetchError != nil {
+                        Badge(text: "refresh failing", style: .error)
+                      }
                     }
                     Text(link.url).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                   }
@@ -71,8 +75,11 @@ struct TitleSourcesSheet: View {
                   link(match)
                 } label: {
                   VStack(alignment: .leading, spacing: 2) {
-                    Text(match.sourceUrl.isEmpty ? match.sourceId : match.sourceUrl)
-                      .lineLimit(1).truncationMode(.middle)
+                    HStack {
+                      Text(match.sourceUrl.isEmpty ? match.sourceId : match.sourceUrl)
+                        .lineLimit(1).truncationMode(.middle)
+                      SourceIssueBadge(status: match.sourceStatus)
+                    }
                     Text("\(match.sourceId) · \(match.chaptersFound) chapters · \(Int(match.confidence * 100))%")
                       .font(.caption).foregroundStyle(.secondary)
                   }
@@ -168,6 +175,17 @@ struct TitleSourcesSheet: View {
         _ = try await api.data("POST", path, body: body)
         done()
       } catch { self.error = error.localizedDescription }
+    }
+  }
+}
+
+struct SourceIssueBadge: View {
+  let status: String?
+
+  var body: some View {
+    if let status {
+      Badge(text: status.replacingOccurrences(of: "_", with: " "),
+            style: status == "disabled" ? .ghost : status == "broken" ? .error : .warning)
     }
   }
 }

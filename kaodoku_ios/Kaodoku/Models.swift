@@ -332,6 +332,7 @@ struct Match: Decodable, Identifiable, Hashable {
   var chaptersFound: Int
   var error: String?
   var verifiedAt: String?
+  var sourceStatus: String?
 }
 
 struct MatchList: Decodable {
@@ -345,6 +346,8 @@ struct LinkedSource: Decodable, Identifiable {
   var name: String
   var url: String
   var active: Bool
+  var sourceStatus: String?
+  var fetchError: String?
   var id: String {
     url
   }

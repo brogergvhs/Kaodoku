@@ -18,11 +18,18 @@ type linkedSourceDTO struct {
 	Name     string `json:"name"`
 	URL      string `json:"url"`
 	Active   bool   `json:"active"`
+	sourceIssue
+	FetchError string `json:"fetch_error,omitempty"`
+}
+
+type titleMatchDTO struct {
+	catalog.Match
+	sourceIssue
 }
 
 type titleSourcesDTO struct {
 	Linked  []linkedSourceDTO `json:"linked"`
-	Matches []catalog.Match   `json:"matches"`
+	Matches []titleMatchDTO   `json:"matches"`
 	Finding bool              `json:"finding"`
 	Failed  bool              `json:"failed"`
 	Error   string            `json:"error,omitempty"`
@@ -45,13 +52,14 @@ func (a *apiV1) titleSources(w http.ResponseWriter, r *http.Request) {
 	}
 	all, _ := a.svc.ListSources(ctx)
 	all = filterNSFWSources(ctx, all)
-	names, usable := map[string]string{}, map[string]bool{}
+	names, usable, issues := map[string]string{}, map[string]bool{}, map[string]sourceIssue{}
 	for _, s := range all {
 		names[s.ID] = s.Name
 		usable[s.ID] = s.Enabled
+		issues[s.ID] = sourceIssueOf(s)
 	}
 	links, _ := a.svc.ListTitleSources(ctx, id)
-	out := titleSourcesDTO{Linked: []linkedSourceDTO{}, Matches: []catalog.Match{}, Sources: []sourcePickDTO{}}
+	out := titleSourcesDTO{Linked: []linkedSourceDTO{}, Matches: []titleMatchDTO{}, Sources: []sourcePickDTO{}}
 	linked := map[string]bool{}
 	for _, l := range links {
 		linked[l.SourceID] = true
@@ -59,9 +67,13 @@ func (a *apiV1) titleSources(w http.ResponseWriter, r *http.Request) {
 		if name == "" {
 			name = l.SourceID
 		}
-		out.Linked = append(out.Linked, linkedSourceDTO{
-			SourceID: l.SourceID, Name: name, URL: l.URL, Active: l.URL == title.SourceURL,
-		})
+		dto := linkedSourceDTO{
+			SourceID: l.SourceID, Name: name, URL: l.URL, Active: l.URL == title.SourceURL, sourceIssue: issues[l.SourceID],
+		}
+		if dto.Active {
+			dto.FetchError = title.FetchError
+		}
+		out.Linked = append(out.Linked, dto)
 	}
 	if title.CatalogMangaID != nil {
 		cid := *title.CatalogMangaID
@@ -70,7 +82,7 @@ func (a *apiV1) titleSources(w http.ResponseWriter, r *http.Request) {
 			matches, _ := a.svc.ListMatches(ctx, cid)
 			for _, m := range matches {
 				if !linked[m.SourceID] && usable[m.SourceID] {
-					out.Matches = append(out.Matches, m)
+					out.Matches = append(out.Matches, titleMatchDTO{m, issues[m.SourceID]})
 				}
 			}
 		}

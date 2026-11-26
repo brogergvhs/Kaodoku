@@ -162,7 +162,25 @@ type linkedSourceView struct {
 	SourceID string
 	URL      string
 	Active   bool // the source used for refresh/download
+	sourceIssue
+	FetchError string
 }
+
+type sourceIssue struct {
+	SourceStatus string `json:"source_status,omitempty"`
+	SourceError  string `json:"source_error,omitempty"`
+}
+
+func sourceIssueOf(s sources.Source) sourceIssue {
+	switch {
+	case !s.Enabled:
+		return sourceIssue{SourceStatus: "disabled"}
+	case s.Status == "" || s.Status == "unknown" || s.Status == "healthy":
+		return sourceIssue{}
+	}
+	return sourceIssue{s.Status, s.LastError}
+}
+
 type matchView struct {
 	DomID     string
 	PollURL   string
@@ -173,6 +191,7 @@ type matchView struct {
 	Error     string
 	TitleID   int64  // link target for "Use this source"
 	LinkedURL string // the title's current source URL (marked as linked)
+	Issues    map[string]sourceIssue
 }
 
 func titleSourceView(title library.Title, active, failed bool, msg string, matches []catalog.Match) matchView {
@@ -2925,11 +2944,12 @@ func (u *webUI) sourceView(ctx context.Context, title library.Title, linked map[
 	matches, _ := u.svc.ListMatches(ctx, cid)
 	// Only offer sources that are currently usable: stored candidates from
 	// sources that were disabled or deleted since must not be linkable.
-	usable := map[string]bool{}
+	usable, issues := map[string]bool{}, map[string]sourceIssue{}
 	for _, src := range all {
 		if src.Enabled {
 			usable[src.ID] = true
 		}
+		issues[src.ID] = sourceIssueOf(src)
 	}
 	kept := matches[:0]
 	for _, m := range matches {
@@ -2937,7 +2957,9 @@ func (u *webUI) sourceView(ctx context.Context, title library.Title, linked map[
 			kept = append(kept, m)
 		}
 	}
-	return titleSourceView(title, false, failed, msg, kept)
+	v := titleSourceView(title, false, failed, msg, kept)
+	v.Issues = issues
+	return v
 }
 
 // linkedSourceIDs is the set of source IDs already linked to a title.
@@ -2957,11 +2979,15 @@ func (u *webUI) linkedSourceViews(ctx context.Context, title library.Title) []li
 	links, _ := u.svc.ListTitleSources(ctx, title.ID)
 	out := make([]linkedSourceView, 0, len(links))
 	for _, l := range links {
-		name := l.SourceID
-		if src, err := u.svc.GetSource(ctx, l.SourceID); err == nil && src.Name != "" {
-			name = src.Name
+		v := linkedSourceView{Name: l.SourceID, SourceID: l.SourceID, URL: l.URL, Active: l.URL == title.SourceURL}
+		if src, err := u.svc.GetSource(ctx, l.SourceID); err == nil {
+			v.Name = cmp.Or(src.Name, v.Name)
+			v.sourceIssue = sourceIssueOf(src)
 		}
-		out = append(out, linkedSourceView{Name: name, SourceID: l.SourceID, URL: l.URL, Active: l.URL == title.SourceURL})
+		if v.Active {
+			v.FetchError = title.FetchError
+		}
+		out = append(out, v)
 	}
 	return out
 }
