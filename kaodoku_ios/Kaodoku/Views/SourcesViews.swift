@@ -38,7 +38,11 @@ struct TitleSourcesSheet: View {
                         Badge(text: "refresh failing", style: .error)
                       }
                     }
-                    Text(link.url).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                    if let url = URL(string: link.url) {
+                      Link(link.url, destination: url).font(.caption2).lineLimit(1).buttonStyle(.borderless)
+                    } else {
+                      Text(link.url).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                    }
                   }
                   Spacer()
                   Button {

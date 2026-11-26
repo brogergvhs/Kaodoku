@@ -21,7 +21,7 @@
           {{template "sourceIssueBadge" (index $.Issues .SourceID)}}
           <span class="text-xs font-normal text-base-content/50">{{.ChaptersFound}} chapters · {{confidence .Confidence}}</span>
         </div>
-        <div class="truncate text-xs text-base-content/50" title="{{.SourceURL}}">{{.SourceURL}}</div>
+        <a class="block truncate text-xs text-base-content/50 link-hover" href="{{.SourceURL}}" target="_blank" rel="noreferrer noopener" title="{{.SourceURL}}">{{.SourceURL}}</a>
       </div>
       <div class="shrink-0">
         {{if eq .SourceURL $.LinkedURL}}<span class="badge badge-success badge-soft badge-sm">✓ linked</span>

@@ -143,7 +143,7 @@ func TestTrackerTemplatesRender(t *testing.T) {
 		t.Fatalf("queued source search:\n%s", queued)
 	}
 	expect(render("matches", matchView{DomID: "s", PollURL: "/p", Active: true}), "Searching sources...", "loading-spinner")
-	expect(render("matches", matchView{DomID: "s", Matches: []catalog.Match{{SourceID: "mx", SourceURL: "https://mx.test/t"}}, Issues: map[string]sourceIssue{"mx": {"broken", "down"}}}), `title="down">broken</span>`)
+	expect(render("matches", matchView{DomID: "s", Matches: []catalog.Match{{SourceID: "mx", SourceURL: "https://mx.test/t"}}, Issues: map[string]sourceIssue{"mx": {"broken", "down"}}}), `title="down">broken</span>`, `href="https://mx.test/t"`)
 
 	banner := render("titleBanner", map[string]string{"Image": "", "Cover": "cover.jpg"})
 	expect(banner, `src="cover.jpg"`, "object-cover")
