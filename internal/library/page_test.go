@@ -65,6 +65,7 @@ func TestPageTitlesFiltersSortsAndPagesInSQL(t *testing.T) {
 	exec(`INSERT INTO title_sources(title_id, source_id, url) VALUES (?, 'mangadex', 'https://mangadex.org/beta')`, beta)
 	exec(`INSERT INTO volumes(title_id, file, bytes) VALUES (?, '/v1.cbz', 500)`, beta)
 	exec(`INSERT INTO user_favourites(user_id, title_id) VALUES (?, ?)`, auth.UserID(ctx), master)
+	exec(`UPDATE catalog_manga SET status = 'FINISHED' WHERE provider_id = 'Alpha'`)
 
 	ids := func(q TitleQuery) []int64 {
 		t.Helper()
@@ -98,6 +99,7 @@ func TestPageTitlesFiltersSortsAndPagesInSQL(t *testing.T) {
 		"needs download":        {TitleQuery{Progress: "needs-download"}, []int64{beta, gamma, master}},
 		"downloaded":            {TitleQuery{Downloaded: true}, []int64{alpha, master}},
 		"has volumes":           {TitleQuery{Content: "volumes"}, []int64{beta}},
+		"finished":              {TitleQuery{Release: "FINISHED"}, []int64{alpha}},
 		"unmonitored":           {TitleQuery{Monitored: "off"}, []int64{master}},
 		"favourites":            {TitleQuery{FavouriteOnly: true}, []int64{master}},
 		"no adult":              {TitleQuery{NoAdult: true}, []int64{alpha, beta, master}},

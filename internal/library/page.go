@@ -26,6 +26,7 @@ type TitleQuery struct {
 	Sources       []string
 	Progress      string
 	Content       string
+	Release       string
 	Downloaded    bool
 	Sort, Dir     string
 	Offset, Limit int
@@ -114,6 +115,9 @@ func (r *Repository) titleWhere(q TitleQuery, uid int64) (string, []any) {
 		add(`NOT ` + hasChapters)
 	case "needs-download":
 		add(`(` + hasMissing + ` OR NOT ` + hasChapters + `)`)
+	}
+	if q.Release != "" {
+		add(`m.status = ?`, q.Release)
 	}
 	if q.Downloaded {
 		add(`EXISTS (SELECT 1 FROM chapters c JOIN downloads d ON d.chapter_id = c.id WHERE c.title_id = t.id AND d.status = 'completed')`)

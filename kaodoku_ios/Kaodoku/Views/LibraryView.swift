@@ -236,13 +236,14 @@ struct LibraryView: View {
   @State private var monitored = ""
   @State private var progress = "all"
   @State private var content = "all"
+  @State private var release = "all"
   @State private var includeTags: Set<String> = []
   @State private var excludeTags: Set<String> = []
   @State private var showFilters = false
   @State private var path = NavigationPath()
 
   private var filtersActive: Bool {
-    fav || !monitored.isEmpty || progress != "all" || content != "all"
+    fav || !monitored.isEmpty || progress != "all" || content != "all" || release != "all"
       || !includeTags.isEmpty || !excludeTags.isEmpty || sort != "added" || dir != "desc"
   }
 
@@ -296,7 +297,7 @@ struct LibraryView: View {
       }
       .sheet(isPresented: $showFilters, onDismiss: { Task { await load() } }) {
         LibraryFiltersSheet(sort: $sort, dir: $dir, fav: $fav, monitored: $monitored,
-                            progress: $progress, content: $content,
+                            progress: $progress, content: $content, release: $release,
                             includeTags: $includeTags, excludeTags: $excludeTags)
       }
     }
@@ -333,6 +334,9 @@ struct LibraryView: View {
     if content != "all" {
       params.append("content=\(content)")
     }
+    if release != "all" {
+      params.append("release=\(release)")
+    }
     if !includeTags.isEmpty {
       params.append("include_tags=\(csvTags(includeTags))")
     }
@@ -368,6 +372,7 @@ struct LibraryFiltersSheet: View {
   @Binding var monitored: String
   @Binding var progress: String
   @Binding var content: String
+  @Binding var release: String
   @Binding var includeTags: Set<String>
   @Binding var excludeTags: Set<String>
   @State private var options: [TagOption] = []
@@ -416,6 +421,14 @@ struct LibraryFiltersSheet: View {
               Text("With volumes").tag("volumes")
               Text("Without volumes").tag("no-volumes")
             }
+            Picker("Release", selection: $release) {
+              Text("All").tag("all")
+              Text("Releasing").tag("releasing")
+              Text("Finished").tag("finished")
+              Text("Hiatus").tag("hiatus")
+              Text("Cancelled").tag("cancelled")
+              Text("Not yet released").tag("not_yet_released")
+            }
           }
           TagFilterSection(options: options, include: $includeTags, exclude: $excludeTags)
         }
@@ -428,7 +441,7 @@ struct LibraryFiltersSheet: View {
         ToolbarItem(placement: .cancellationAction) {
           Button("Reset") {
             sort = "added"; dir = "desc"; fav = false; monitored = ""
-            progress = "all"; content = "all"; includeTags = []; excludeTags = []
+            progress = "all"; content = "all"; release = "all"; includeTags = []; excludeTags = []
           }
         }
         ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }

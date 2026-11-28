@@ -372,7 +372,7 @@
       </div>
       <div class="filter-modal-body">
         <div data-filter-mobile-controls></div>
-        <div class="filter-panel grid grid-cols-1 items-start gap-2 sm:grid-cols-3">
+        <div class="filter-panel grid grid-cols-1 items-start gap-2 sm:grid-cols-2">
           {{$src := .Controls.SourceSet}}
           <div class="fieldset"><span class="fieldset-legend">Source</span>
             <details class="dropdown w-full" aria-label="Source" data-keep-open>
@@ -402,6 +402,15 @@
               <option value="missing" {{if eq .Controls.Progress "missing"}}selected{{end}}>Missing</option>
               <option value="complete" {{if eq .Controls.Progress "complete"}}selected{{end}}>Complete</option>
               <option value="empty" {{if eq .Controls.Progress "empty"}}selected{{end}}>No chapters</option>
+            </select></label>
+          <label class="fieldset"><span class="fieldset-legend">Release</span>
+            <select name="release" class="select w-full" data-default="all">
+              <option value="all" {{if eq .Controls.Release "all"}}selected{{end}}>All</option>
+              <option value="releasing" {{if eq .Controls.Release "releasing"}}selected{{end}}>Releasing</option>
+              <option value="finished" {{if eq .Controls.Release "finished"}}selected{{end}}>Finished</option>
+              <option value="hiatus" {{if eq .Controls.Release "hiatus"}}selected{{end}}>Hiatus</option>
+              <option value="cancelled" {{if eq .Controls.Release "cancelled"}}selected{{end}}>Cancelled</option>
+              <option value="not_yet_released" {{if eq .Controls.Release "not_yet_released"}}selected{{end}}>Not yet released</option>
             </select></label>
           {{template "tagFilter" tagFilter .TagOptions .Controls.IncludeTags .Controls.ExcludeTags "Tags & genres"}}
           <div class="col-span-full flex flex-wrap items-center gap-x-4 gap-y-0 border-t border-line/40 pt-2"><span class="fieldset-legend">Show only</span>

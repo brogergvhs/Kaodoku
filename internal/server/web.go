@@ -100,6 +100,7 @@ type libraryControls struct {
 	Sources     []string
 	Progress    string
 	Content     string // chapters/volumes presence
+	Release     string
 	Sort        string
 	Dir         string
 	View        string
@@ -1940,6 +1941,7 @@ func libraryControlsFrom(values url.Values) libraryControls {
 		NSFW:        values.Get("nsfw"),
 		Sources:     selectedSources(values["source"]),
 		Progress:    values.Get("progress"),
+		Release:     values.Get("release"),
 		Sort:        values.Get("sort"),
 		Dir:         values.Get("dir"),
 		View:        values.Get("view"),
@@ -1962,6 +1964,9 @@ func libraryControlsFrom(values url.Values) libraryControls {
 	}
 	if c.Progress == "" {
 		c.Progress = "all"
+	}
+	if c.Release == "" {
+		c.Release = "all"
 	}
 	if c.Sort == "" {
 		c.Sort = "added"
@@ -1999,7 +2004,7 @@ func screenDefaults(values url.Values, screen *library.Screen) url.Values {
 
 func libraryTableParams(values url.Values) url.Values {
 	out := url.Values{}
-	for _, key := range []string{"q", "monitor", "fav", "nsfw", "progress", "content", "sort", "dir", "view", "screen", "ids"} {
+	for _, key := range []string{"q", "monitor", "fav", "nsfw", "progress", "content", "release", "sort", "dir", "view", "screen", "ids"} {
 		if value := strings.TrimSpace(values.Get(key)); value != "" {
 			out.Set(key, value)
 		}
@@ -2140,6 +2145,9 @@ func (c libraryControls) apply(q library.TitleQuery) library.TitleQuery {
 	q.Sources = c.Sources
 	q.Progress = c.Progress
 	q.Content = c.Content
+	if c.Release != "" && c.Release != "all" {
+		q.Release = strings.ToUpper(c.Release)
+	}
 	q.Sort, q.Dir = c.Sort, c.Dir
 	return q
 }
