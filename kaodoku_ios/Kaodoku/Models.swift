@@ -361,6 +361,22 @@ struct LinkedSource: Decodable, Identifiable {
   }
 }
 
+struct UnlinkResult: Decodable {
+  var orphans: OrphanGroup?
+  var unchecked: [String]?
+}
+
+struct OrphanGroup: Decodable {
+  var host: String
+  var name: String
+  var chapters: [String]
+
+  var summary: String {
+    let shown = chapters.prefix(12).joined(separator: ", ")
+    return chapters.count > 12 ? "\(shown) and \(chapters.count - 12) more" : shown
+  }
+}
+
 struct SourcePick: Decodable, Identifiable, Hashable {
   var id: String
   var name: String

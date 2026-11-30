@@ -14,6 +14,8 @@ struct TitleSourcesSheet: View {
   @State private var linkURL = ""
   @State private var error: String?
   @State private var pollGen = 0
+  @State private var orphans: OrphanGroup?
+  @State private var unchecked: [String] = []
 
   var body: some View {
     NavigationStack {
@@ -118,6 +120,21 @@ struct TitleSourcesSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { Button("Close") { dismiss() } }
       .task(id: pollGen) { await refreshLoop() }
+      .alert("Keep chapters only on \(orphans?.name ?? "")?",
+             isPresented: Binding(get: { orphans != nil }, set: {
+               if !$0 {
+                 orphans = nil
+               }
+             }),
+             presenting: orphans)
+      { group in
+        Button("Keep", role: .cancel) {}
+        Button("Remove", role: .destructive) { removeOrphans(group) }
+      } message: { group in
+        let skipped = unchecked.isEmpty ? "" : " Couldn't check \(unchecked.joined(separator: ", ")), so some may still be there."
+        Text("No other linked source has chapter\(group.chapters.count == 1 ? "" : "s") \(group.summary)."
+          + " Remove the entries and their files from disk?" + skipped)
+      }
     }
   }
 
@@ -166,8 +183,22 @@ struct TitleSourcesSheet: View {
   }
 
   private func unlink(_ link: LinkedSource) {
-    post("/api/v1/library/\(titleID)/sources/unlink", body: ["url": link.url]) {
-      Task { await load() }
+    guard let api = app.api else { return }
+    busy = true
+    Task {
+      defer { busy = false }
+      do {
+        let res: UnlinkResult = try await api.post("/api/v1/library/\(titleID)/sources/unlink", body: ["url": link.url])
+        unchecked = res.unchecked ?? []
+        orphans = res.orphans
+        await load()
+        onChanged()
+      } catch { self.error = error.localizedDescription }
+    }
+  }
+
+  private func removeOrphans(_ group: OrphanGroup) {
+    post("/api/v1/library/\(titleID)/chapters/orphans/remove", body: ["hosts": [group.host]]) {
       onChanged()
     }
   }
