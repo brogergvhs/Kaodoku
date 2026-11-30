@@ -454,6 +454,7 @@ func registerUI(mux *http.ServeMux, svc *service.JobService, runJobs func(contex
 	mux.HandleFunc("POST /ui/library/{id}/chapters/bulk-rename", u.chapterBulkRenameApply)
 	mux.HandleFunc("POST /ui/library/{id}/chapters/range", u.chapterRangeRead)
 	mux.HandleFunc("POST /ui/library/{id}/chapters/delete-range", u.chapterDeleteRange)
+	mux.HandleFunc("POST /ui/library/{id}/chapters/orphans/remove", u.chapterOrphansRemove)
 	mux.HandleFunc("POST /ui/library/{id}/link", u.linkSource)
 	mux.HandleFunc("POST /ui/library/{id}/link-source", u.linkSourceByID)
 	mux.HandleFunc("POST /ui/library/{id}/verify-source", u.srcVerifyURL)
@@ -3777,7 +3778,37 @@ func (u *webUI) unlinkSource(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if err := u.svc.UnlinkTitleSource(r.Context(), id, r.FormValue("url")); err != nil {
+	res, err := u.svc.UnlinkTitleSource(r.Context(), id, r.FormValue("url"))
+	if err != nil {
+		u.fail(w, err)
+		return
+	}
+	if len(res.Orphans.Chapters) == 0 {
+		w.Header().Set("HX-Redirect", fmt.Sprintf("/library/%d", id))
+		return
+	}
+	u.frag(w, "orphanChapters", orphanView{TitleID: id, Unlinked: res.Orphans.Name, Groups: []library.OrphanGroup{res.Orphans}, Unchecked: res.Unchecked})
+}
+
+type orphanView struct {
+	TitleID   int64
+	Unlinked  string
+	Groups    []library.OrphanGroup
+	Unchecked []string
+}
+
+func (u *webUI) chapterOrphansRemove(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		u.fail(w, err)
+		return
+	}
+	if !titleAllowed(r.Context(), u.svc, id) {
+		http.NotFound(w, r)
+		return
+	}
+	_ = r.ParseForm()
+	if _, err := u.svc.RemoveOrphanChapters(r.Context(), id, r.Form["host"]); err != nil {
 		u.fail(w, err)
 		return
 	}

@@ -649,6 +649,10 @@
 {{end}}
 
 {{if .User.Can "library.manage"}}
+<dialog id="orphan_modal" class="modal" onclose="if(this.querySelector('[data-reload]'))location.reload()">
+  <div class="modal-box max-w-lg"><div id="orphan-body" data-loading></div></div>
+  <form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
 <div class="collapse collapse-arrow bg-base-100 mt-4">
   <input type="checkbox" {{if not .LinkedSources}}checked{{end}}>
   <div class="collapse-title font-semibold">Sources{{if .LinkedSources}} <span class="badge badge-sm badge-ghost">{{len .LinkedSources}} linked</span>{{end}}</div>
@@ -663,7 +667,7 @@
         </div>
         <div class="flex shrink-0 gap-1">
           {{if not .Active}}<button class="btn btn-ghost btn-sm" hx-post="/ui/library/{{$.Title.ID}}/link-source-url" hx-vals='{"source_id":"{{.SourceID}}","url":"{{.URL}}"}' hx-swap="none">Use</button>{{end}}
-          <button class="btn btn-outline btn-sm text-error" hx-post="/ui/library/{{$.Title.ID}}/unlink-source" hx-vals='{"url":"{{.URL}}"}' hx-swap="none">Unlink</button>
+          <button class="btn btn-outline btn-sm text-error" hx-post="/ui/library/{{$.Title.ID}}/unlink-source" hx-vals='{"url":"{{.URL}}"}' hx-target="#orphan-body" hx-swap="innerHTML" hx-disabled-elt="this" hx-on::after-request="if(event.detail.successful && !event.detail.xhr.getResponseHeader('HX-Retarget') && !event.detail.xhr.getResponseHeader('HX-Redirect') && !orphan_modal.open){orphan_modal.showModal()}"><span class="htmx-indicator loading loading-spinner loading-xs"></span>Unlink</button>
         </div>
       </div>
       {{end}}

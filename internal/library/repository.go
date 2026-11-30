@@ -422,7 +422,7 @@ func (r *Repository) UnlinkSource(ctx context.Context, titleID int64, url string
 // source URL (matched by host) that have no completed download; downloaded
 // chapters always stay.
 func (r *Repository) pruneSourceChapters(ctx context.Context, titleID int64, unlinkedURL string) error {
-	host := chapterHost(unlinkedURL)
+	host := ChapterHost(unlinkedURL)
 	if host == "" {
 		return nil
 	}
@@ -432,7 +432,7 @@ func (r *Repository) pruneSourceChapters(ctx context.Context, titleID int64, unl
 		return err
 	}
 	for _, l := range links {
-		if chapterHost(l.URL) == host {
+		if ChapterHost(l.URL) == host {
 			return nil
 		}
 	}
@@ -452,7 +452,7 @@ func (r *Repository) pruneSourceChapters(ctx context.Context, titleID int64, unl
 		if err := rows.Scan(&id, &chapterURL); err != nil {
 			return fmt.Errorf("scan chapter: %w", err)
 		}
-		if chapterHost(chapterURL) == host {
+		if ChapterHost(chapterURL) == host {
 			ids = append(ids, id)
 		}
 	}
@@ -469,7 +469,77 @@ func (r *Repository) pruneSourceChapters(ctx context.Context, titleID int64, unl
 	return nil
 }
 
-func chapterHost(raw string) string {
+type OrphanGroup struct {
+	Host     string
+	Name     string
+	Chapters []ChapterStatus
+}
+
+func OrphanChapters(list []ChapterStatus, linked []LinkedSource) []OrphanGroup {
+	hosts := map[string]bool{}
+	for _, l := range linked {
+		hosts[ChapterHost(l.URL)] = true
+	}
+	var out []OrphanGroup
+	at := map[string]int{}
+	for _, c := range list {
+		h := ChapterHost(c.URL)
+		if h == "" || hosts[h] {
+			continue
+		}
+		i, ok := at[h]
+		if !ok {
+			i = len(out)
+			at[h] = i
+			out = append(out, OrphanGroup{Host: h})
+		}
+		out[i].Chapters = append(out[i].Chapters, c)
+	}
+	return out
+}
+
+func (r *Repository) MoveChapterURLs(ctx context.Context, titleID int64, byLabel map[string]string) error {
+	for label, u := range byLabel {
+		if _, err := r.db.ExecContext(ctx, `UPDATE OR IGNORE chapters SET url = ?, updated_at = CURRENT_TIMESTAMP WHERE title_id = ? AND label = ?`, u, titleID, label); err != nil {
+			return fmt.Errorf("move chapter %s: %w", label, err)
+		}
+	}
+	return nil
+}
+
+func (r *Repository) DeleteChapters(ctx context.Context, titleID int64, ids []int64) ([]string, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	args := []any{titleID}
+	for _, id := range ids {
+		args = append(args, id)
+	}
+	in := `?` + strings.Repeat(",?", len(ids)-1)
+	rows, err := r.db.QueryContext(ctx, `SELECT d.output_file FROM downloads d JOIN chapters c ON c.id = d.chapter_id
+		WHERE c.title_id = ? AND c.id IN (`+in+`) AND d.output_file <> ''`, args...)
+	if err != nil {
+		return nil, fmt.Errorf("list chapter files: %w", err)
+	}
+	defer rows.Close()
+	var files []string
+	for rows.Next() {
+		var f string
+		if err := rows.Scan(&f); err != nil {
+			return nil, err
+		}
+		files = append(files, f)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if _, err := r.db.ExecContext(ctx, `DELETE FROM chapters WHERE title_id = ? AND id IN (`+in+`)`, args...); err != nil {
+		return nil, fmt.Errorf("delete %d chapters: %w", len(ids), err)
+	}
+	return files, nil
+}
+
+func ChapterHost(raw string) string {
 	raw, _, _ = strings.Cut(raw, "\t")
 	u, err := url.Parse(raw)
 	if err != nil {
@@ -479,12 +549,12 @@ func chapterHost(raw string) string {
 }
 
 func NamedChapters(list []ChapterStatus, sourceURL string) (named, total int) {
-	host := chapterHost(sourceURL)
+	host := ChapterHost(sourceURL)
 	if host == "" {
 		return 0, 0
 	}
 	for _, c := range list {
-		if chapterHost(c.URL) != host {
+		if ChapterHost(c.URL) != host {
 			continue
 		}
 		total++

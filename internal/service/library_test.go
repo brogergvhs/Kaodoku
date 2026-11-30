@@ -12,6 +12,7 @@ import (
 	"github.com/brogergvhs/kaodoku/internal/database"
 	"github.com/brogergvhs/kaodoku/internal/library"
 	"github.com/brogergvhs/kaodoku/internal/providers"
+	"github.com/brogergvhs/kaodoku/internal/sources"
 	"github.com/brogergvhs/kaodoku/internal/ui"
 )
 
@@ -358,5 +359,83 @@ func TestWithinRoot(t *testing.T) {
 		if ok && rel != c.wantRel {
 			t.Errorf("%s: rel=%q, want %q", c.name, rel, c.wantRel)
 		}
+	}
+}
+
+func TestUnlinkSourceKeepsOnlyUncoveredChapters(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	db, err := database.Open(ctx, filepath.Join(t.TempDir(), "kaodoku.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err := database.Migrate(ctx, db); err != nil {
+		t.Fatal(err)
+	}
+	svc := newLibraryService(db)
+	repo := svc.repo
+	if _, err := svc.listSources(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.sources.Sync(ctx, []sources.Profile{
+		{ID: "solo", Name: "Solo", BaseURL: "https://solo.test/", SampleMangaURL: "https://solo.test/manga/x", Chapterless: true, Enabled: true},
+		{ID: "dead", Name: "Dead", BaseURL: "https://dead.invalid/", SampleMangaURL: "https://dead.invalid/manga/x", Enabled: true},
+		{ID: "a", Name: "A", BaseURL: "https://a.test/", SampleMangaURL: "https://a.test/manga/x", Enabled: true},
+	}, sources.OriginLocal, false); err != nil {
+		t.Fatal(err)
+	}
+	title, err := repo.AddTitle(ctx, library.AddTitleParams{SourceURL: "https://a.test/manga/demo", DisplayTitle: "Demo", Monitored: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range [][2]string{{"https://solo.test/manga/demo", "solo"}, {"https://dead.invalid/manga/demo", "dead"}, {"https://a.test/manga/demo", "a"}} {
+		if err := repo.LinkSource(ctx, title.ID, l[0], l[1]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := repo.UpsertChapters(ctx, title.ID, []chapters.Chapter{
+		{Chapter: providers.Chapter{URL: "https://a.test/manga/demo/1", Label: "Oneshot"}},
+		{Chapter: providers.Chapter{URL: "https://a.test/manga/demo/2", Label: "2", NumMain: 2}},
+		{Chapter: providers.Chapter{URL: "https://a.test/manga/demo/4", Label: "4", NumMain: 4}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	files := map[string]string{}
+	for _, label := range []string{"Oneshot", "2"} {
+		ch, _ := repo.GetChapterByLabel(ctx, title.ID, label)
+		files[label] = filepath.Join(t.TempDir(), label+".cbz")
+		if err := os.WriteFile(files[label], []byte("cbz"), 0644); err != nil {
+			t.Fatal(err)
+		}
+		if err := repo.MarkDownloadCompleted(ctx, ch.ID, files[label], 3, 1); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	res, err := svc.UnlinkSource(ctx, &config.Config{}, ui.NewLogger(false), title.ID, "https://a.test/manga/demo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Orphans.Chapters) != 1 || res.Orphans.Chapters[0].Label != "2" || res.Orphans.Name != "A" {
+		t.Fatalf("orphans = %#v", res.Orphans)
+	}
+	if len(res.Unchecked) != 1 || res.Unchecked[0] != "Dead" {
+		t.Fatalf("unchecked = %v", res.Unchecked)
+	}
+	if ch, _ := repo.GetChapterByLabel(ctx, title.ID, "Oneshot"); ch.URL != "https://solo.test/manga/demo" {
+		t.Fatalf("covered chapter url = %q", ch.URL)
+	}
+	if _, err := repo.GetChapterByLabel(ctx, title.ID, "4"); err == nil {
+		t.Fatal("undownloaded chapter 4 kept")
+	}
+	if n, err := svc.RemoveOrphanChapters(ctx, title.ID, []string{"a.test"}); err != nil || n != 1 {
+		t.Fatalf("remove = %d, %v", n, err)
+	}
+	if _, err := os.Stat(files["2"]); !os.IsNotExist(err) {
+		t.Fatalf("orphan file still on disk: %v", err)
+	}
+	if _, err := os.Stat(files["Oneshot"]); err != nil {
+		t.Fatalf("covered file removed: %v", err)
 	}
 }

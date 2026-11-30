@@ -118,6 +118,7 @@ func registerAPIV1(mux *http.ServeMux, svc *service.JobService, runJobs func(con
 	mux.HandleFunc("POST /api/v1/library/{id}/sources/link", a.sourcesLink)
 	mux.HandleFunc("POST /api/v1/library/{id}/sources/link-url", a.sourcesLinkURL)
 	mux.HandleFunc("POST /api/v1/library/{id}/sources/unlink", a.sourcesUnlink)
+	mux.HandleFunc("POST /api/v1/library/{id}/chapters/orphans/remove", a.orphansRemove)
 	mux.HandleFunc("GET /api/v1/sources/manage", a.sourcesManage)
 	mux.HandleFunc("POST /api/v1/sources/{id}/enabled", a.sourceSetEnabled)
 	mux.HandleFunc("POST /api/v1/sources/{id}/verify", a.sourceVerify)

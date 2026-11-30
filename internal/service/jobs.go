@@ -801,8 +801,16 @@ func (s *JobService) ListTitleSources(ctx context.Context, id int64) ([]library.
 }
 
 // UnlinkTitleSource removes a linked source from a title.
-func (s *JobService) UnlinkTitleSource(ctx context.Context, id int64, url string) error {
-	return s.lib.UnlinkSource(ctx, id, url)
+func (s *JobService) UnlinkTitleSource(ctx context.Context, id int64, url string) (UnlinkResult, error) {
+	cfg, logSvc, err := s.RuntimeConfig(ctx)
+	if err != nil {
+		return UnlinkResult{}, err
+	}
+	return s.lib.UnlinkSource(ctx, cfg, logSvc, id, url)
+}
+
+func (s *JobService) RemoveOrphanChapters(ctx context.Context, id int64, hosts []string) (int, error) {
+	return s.lib.RemoveOrphanChapters(ctx, id, hosts)
 }
 
 // TitlesByProvider maps a catalog provider's manga IDs to tracked title IDs.

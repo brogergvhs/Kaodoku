@@ -144,6 +144,9 @@ func TestTrackerTemplatesRender(t *testing.T) {
 	}
 	expect(render("matches", matchView{DomID: "s", PollURL: "/p", Active: true}), "Searching sources...", "loading-spinner")
 	expect(render("matches", matchView{DomID: "s", Matches: []catalog.Match{{SourceID: "mx", SourceURL: "https://mx.test/t"}}, Issues: map[string]sourceIssue{"mx": {"broken", "down"}}}), `title="down">broken</span>`, `href="https://mx.test/t"`)
+	orphans := []library.OrphanGroup{{Host: "a.test", Name: "Alpha", Chapters: []library.ChapterStatus{{Chapter: library.Chapter{Label: "7", Title: "Chapter 7 - Rain"}}}}}
+	expect(render("orphanChapters", orphanView{TitleID: 3, Groups: orphans}), `type="checkbox" class="checkbox checkbox-sm" name="host" value="a.test" checked`, "Chapter 7: Rain", "not on disk", "Remove selected")
+	expect(render("orphanChapters", orphanView{TitleID: 3, Unlinked: "Alpha", Groups: orphans, Unchecked: []string{"Beta"}}), "data-reload", `type="hidden" name="host" value="a.test"`, "check Beta, so", ">Keep<")
 
 	banner := render("titleBanner", map[string]string{"Image": "", "Cover": "cover.jpg"})
 	expect(banner, `src="cover.jpg"`, "object-cover")

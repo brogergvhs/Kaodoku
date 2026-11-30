@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"unicode"
@@ -199,9 +200,146 @@ func (s *LibraryService) ListTitleSources(ctx context.Context, titleID int64) ([
 	return s.repo.ListTitleSources(ctx, titleID)
 }
 
-// UnlinkSource removes a linked source from a title.
-func (s *LibraryService) UnlinkSource(ctx context.Context, titleID int64, url string) error {
-	return s.repo.UnlinkSource(ctx, titleID, url)
+type UnlinkResult struct {
+	Orphans   library.OrphanGroup
+	Unchecked []string
+}
+
+func (s *LibraryService) UnlinkSource(ctx context.Context, cfg *config.Config, logSvc ui.Log, titleID int64, rawURL string) (UnlinkResult, error) {
+	rawURL = strings.TrimSpace(rawURL)
+	title, err := s.repo.GetTitle(ctx, titleID)
+	if err != nil {
+		return UnlinkResult{}, err
+	}
+	links, err := s.repo.ListTitleSources(ctx, titleID)
+	if err != nil {
+		return UnlinkResult{}, err
+	}
+	rest := slices.DeleteFunc(links, func(l library.LinkedSource) bool { return l.URL == rawURL })
+	if i := slices.IndexFunc(rest, func(l library.LinkedSource) bool { return l.URL == title.SourceURL }); i > 0 {
+		rest[0], rest[i] = rest[i], rest[0]
+	}
+	host := library.ChapterHost(rawURL)
+	only := func() (library.OrphanGroup, error) {
+		groups, err := s.orphans(ctx, titleID, rest)
+		for _, g := range groups {
+			if g.Host == host {
+				g.Chapters = slices.DeleteFunc(g.Chapters, func(c library.ChapterStatus) bool { return !c.Downloaded })
+				return g, err
+			}
+		}
+		return library.OrphanGroup{}, err
+	}
+	var res UnlinkResult
+	before, err := only()
+	if err != nil {
+		return res, err
+	}
+	if len(rest) > 0 && len(before.Chapters) > 0 {
+		if res.Unchecked, err = s.moveCoveredChapters(ctx, cfg, logSvc, title, rest, before.Chapters); err != nil {
+			return res, err
+		}
+	}
+	if err := s.repo.UnlinkSource(ctx, titleID, rawURL); err != nil {
+		return res, err
+	}
+	res.Orphans, err = only()
+	return res, err
+}
+
+func (s *LibraryService) moveCoveredChapters(ctx context.Context, cfg *config.Config, logSvc ui.Log, title library.Title, links []library.LinkedSource, only []library.ChapterStatus) ([]string, error) {
+	lists := make([][]chapters.Chapter, len(links))
+	errs := make([]error, len(links))
+	var wg sync.WaitGroup
+	for i, l := range links {
+		wg.Go(func() {
+			t := title
+			t.SourceID, t.SourceURL = l.SourceID, l.URL
+			ds, err := s.downloadServiceForTitle(ctx, cfg, logSvc, nil, t)
+			if err == nil {
+				lists[i], _, _, err = ds.FetchChapters(ctx, l.URL)
+			}
+			errs[i] = err
+		})
+	}
+	wg.Wait()
+	want := map[string]bool{}
+	for _, c := range only {
+		want[c.Label] = true
+	}
+	srcs, _ := s.listSources(ctx)
+	moved := map[string]string{}
+	var unchecked []string
+	for i, list := range lists {
+		if errs[i] != nil {
+			unchecked = append(unchecked, orphanSourceName(srcs, library.ChapterHost(links[i].URL)))
+			continue
+		}
+		for _, ch := range list {
+			if want[ch.Label] && moved[ch.Label] == "" {
+				moved[ch.Label] = ch.URL
+			}
+		}
+	}
+	return unchecked, s.repo.MoveChapterURLs(ctx, title.ID, moved)
+}
+
+func (s *LibraryService) OrphanChapters(ctx context.Context, titleID int64) ([]library.OrphanGroup, error) {
+	links, err := s.repo.ListTitleSources(ctx, titleID)
+	if err != nil {
+		return nil, err
+	}
+	return s.orphans(ctx, titleID, links)
+}
+
+func (s *LibraryService) orphans(ctx context.Context, titleID int64, links []library.LinkedSource) ([]library.OrphanGroup, error) {
+	chs, err := s.repo.ListChapters(ctx, titleID)
+	if err != nil {
+		return nil, err
+	}
+	groups := library.OrphanChapters(chs, links)
+	srcs, _ := s.listSources(ctx)
+	for i := range groups {
+		groups[i].Name = orphanSourceName(srcs, groups[i].Host)
+	}
+	return groups, nil
+}
+
+func orphanSourceName(list []sources.Source, host string) string {
+	for _, src := range list {
+		if library.ChapterHost(src.BaseURL) == host || slices.ContainsFunc(src.Domains, func(d string) bool { return hostMatches(d, host) }) {
+			return src.Name
+		}
+	}
+	return host
+}
+
+func (s *LibraryService) RemoveOrphanChapters(ctx context.Context, titleID int64, hosts []string) (int, error) {
+	groups, err := s.OrphanChapters(ctx, titleID)
+	if err != nil {
+		return 0, err
+	}
+	var ids []int64
+	for _, g := range groups {
+		if slices.Contains(hosts, g.Host) {
+			for _, c := range g.Chapters {
+				ids = append(ids, c.ID)
+			}
+		}
+	}
+	if len(ids) == 0 {
+		return 0, fmt.Errorf("no orphaned chapters selected")
+	}
+	files, err := s.repo.DeleteChapters(ctx, titleID, ids)
+	if err != nil {
+		return 0, err
+	}
+	for _, f := range files {
+		if err := os.Remove(f); err != nil && !os.IsNotExist(err) {
+			return len(ids), fmt.Errorf("chapters removed, but deleting %s failed: %w", f, err)
+		}
+	}
+	return len(ids), nil
 }
 
 // ListChapters returns all discovered chapters for a title with download state.

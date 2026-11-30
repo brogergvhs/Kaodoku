@@ -181,11 +181,49 @@ func (a *apiV1) sourcesUnlink(w http.ResponseWriter, r *http.Request) {
 	if !decodeBody(w, r, &body) {
 		return
 	}
-	if err := a.svc.UnlinkTitleSource(r.Context(), id, body.URL); err != nil {
+	res, err := a.svc.UnlinkTitleSource(r.Context(), id, body.URL)
+	if err != nil {
 		v1err(w, http.StatusBadRequest, "bad_request", err.Error())
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
+	out := unlinkDTO{Unchecked: res.Unchecked}
+	if len(res.Orphans.Chapters) > 0 {
+		out.Orphans = &orphanGroupDTO{Host: res.Orphans.Host, Name: res.Orphans.Name}
+		for _, c := range res.Orphans.Chapters {
+			out.Orphans.Chapters = append(out.Orphans.Chapters, c.Label)
+		}
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+type orphanGroupDTO struct {
+	Host     string   `json:"host"`
+	Name     string   `json:"name"`
+	Chapters []string `json:"chapters"`
+}
+
+type unlinkDTO struct {
+	Orphans   *orphanGroupDTO `json:"orphans,omitempty"`
+	Unchecked []string        `json:"unchecked,omitempty"`
+}
+
+func (a *apiV1) orphansRemove(w http.ResponseWriter, r *http.Request) {
+	id, ok := a.guardedTitleID(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		Hosts []string `json:"hosts"`
+	}
+	if !decodeBody(w, r, &body) {
+		return
+	}
+	n, err := a.svc.RemoveOrphanChapters(r.Context(), id, body.Hosts)
+	if err != nil {
+		v1err(w, http.StatusBadRequest, "bad_request", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]int{"removed": n})
 }
 
 // sourceManageDTO is the /sources page row (gated sources.manage).

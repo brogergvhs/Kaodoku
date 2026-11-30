@@ -439,6 +439,22 @@ func TestUnlinkSourcePrunesUndownloadedChapters(t *testing.T) {
 	if len(links) != 1 || links[0].SourceID != "b" {
 		t.Fatalf("links = %#v", links)
 	}
+	if g := OrphanChapters(left, links); len(g) != 1 || g[0].Host != "a.test" || len(g[0].Chapters) != 1 || g[0].Chapters[0].ID != ch1.ID {
+		t.Fatalf("orphans = %#v", g)
+	}
+	if err := repo.MoveChapterURLs(ctx, title.ID, map[string]string{"1": "https://b.test/manga/demo/1"}); err != nil {
+		t.Fatal(err)
+	}
+	if left, _ = repo.ListChapters(ctx, title.ID); len(OrphanChapters(left, links)) != 0 {
+		t.Fatal("moved chapter still orphaned")
+	}
+	files, err := repo.DeleteChapters(ctx, title.ID, []int64{ch1.ID})
+	if err != nil || len(files) != 1 || files[0] != "/tmp/ch-1.cbz" {
+		t.Fatalf("delete = %v, %v", files, err)
+	}
+	if left, _ = repo.ListChapters(ctx, title.ID); len(left) != 1 || left[0].Label != "3" {
+		t.Fatalf("after delete = %#v", left)
+	}
 }
 
 // A page-by-page read creates a genuine (manual=0) chapter, while re-opening a

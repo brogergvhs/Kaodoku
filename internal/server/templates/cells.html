@@ -400,6 +400,41 @@
 </form>
 {{end}}
 
+{{define "orphanChapters"}}
+<div class="grid gap-3" {{if .Unlinked}}data-reload{{end}}>
+  <div>
+    <h3 class="text-lg font-bold">{{if .Unlinked}}Keep chapters only on {{.Unlinked}}?{{else}}Remove orphaned chapters{{end}}</h3>
+    <p class="text-sm text-base-content/60">{{if .Unlinked}}{{.Unlinked}} is unlinked, and no other linked source has these chapters. Keep them as they are, or remove the entries and their files from disk.{{else}}These chapters came from sources no longer linked to this title. Removing deletes the entries and their files from disk.{{end}}</p>
+    {{with .Unchecked}}<p class="mt-1 text-sm text-warning">Couldn't check {{range $i, $n := .}}{{if $i}}, {{end}}{{$n}}{{end}}, so some of these may still be there.</p>{{end}}
+  </div>
+  <form class="grid gap-3" hx-post="/ui/library/{{.TitleID}}/chapters/orphans/remove" hx-swap="none" hx-disabled-elt="find button[type=submit]">
+    <div class="grid max-h-[50dvh] gap-2 overflow-y-auto">
+      {{range .Groups}}
+      <div class="rounded-lg border border-line/40 p-2">
+        <label class="flex items-center gap-2">
+          {{if $.Unlinked}}<input type="hidden" name="host" value="{{.Host}}">{{else}}<input type="checkbox" class="checkbox checkbox-sm" name="host" value="{{.Host}}" checked>{{end}}
+          <span class="font-medium">{{.Name}}</span>
+          <span class="text-xs text-base-content/50">{{len .Chapters}} chapters</span>
+        </label>
+        <details class="group mt-1">
+          <summary class="flex cursor-pointer list-none items-center gap-1 text-xs text-base-content/60 [&::-webkit-details-marker]:hidden">Chapters<span class="group-open:rotate-90">{{template "iconChevron"}}</span></summary>
+          <ul class="mt-1 grid gap-0.5 text-sm">
+            {{range .Chapters}}{{$d := chname .Label .Title}}<li>Chapter {{.Label}}{{with $d.Name}}: {{.}}{{end}}{{if not .Downloaded}} <span class="text-xs text-base-content/50">· not on disk</span>{{end}}</li>{{end}}
+          </ul>
+        </details>
+      </div>
+      {{else}}
+      <p class="text-sm text-base-content/60">No orphaned chapters.</p>
+      {{end}}
+    </div>
+    <div class="modal-action mt-0">
+      <button type="button" class="btn btn-ghost" onclick="orphan_modal.close()">{{if .Unlinked}}Keep{{else}}Cancel{{end}}</button>
+      {{if .Groups}}<button type="submit" class="btn btn-error">{{if .Unlinked}}Remove{{else}}Remove selected{{end}}</button>{{end}}
+    </div>
+  </form>
+</div>
+{{end}}
+
 {{define "titleSettingsDialog"}}
 <h3 class="text-lg font-bold mb-3">Title settings</h3>
 <form hx-post="/ui/library/{{.Title.ID}}/refresh-interval" hx-swap="none">
