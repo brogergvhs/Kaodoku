@@ -52,7 +52,7 @@ under **Server -> Metadata & tracking**.
 
 ### Built-in sources
 
-Kaodoku ships 11 ready-to-use sources; you can also add your own on top of that
+Kaodoku ships 9 ready-to-use sources; you can also add your own on top of that
 in the web UI or configs.
 
 ### Helper services
@@ -66,8 +66,8 @@ Two optional services make difficult sites work:
 They only matter for sources that declare a need for them, so you can run a
 lighter stack and still use most built-ins:
 
-- **Without FlareSolverr**: all 11 built-ins work.
-- **Without the browser-worker**: 9 of 11 work (CoffeeManga and Comickz currently need it).
+- **Without FlareSolverr**: all 9 built-ins work.
+- **Without the browser-worker**: 8 of 9 work (Comickz currently needs it).
 
 Sources you add yourself may need one or both of these depending on the site.
 
