@@ -454,6 +454,7 @@ func registerUI(mux *http.ServeMux, svc *service.JobService, runJobs func(contex
 	mux.HandleFunc("POST /ui/library/{id}/chapters/bulk-rename", u.chapterBulkRenameApply)
 	mux.HandleFunc("POST /ui/library/{id}/chapters/range", u.chapterRangeRead)
 	mux.HandleFunc("POST /ui/library/{id}/chapters/delete-range", u.chapterDeleteRange)
+	mux.HandleFunc("GET /ui/library/{id}/chapters/orphans", u.chapterOrphans)
 	mux.HandleFunc("POST /ui/library/{id}/chapters/orphans/remove", u.chapterOrphansRemove)
 	mux.HandleFunc("POST /ui/library/{id}/link", u.linkSource)
 	mux.HandleFunc("POST /ui/library/{id}/link-source", u.linkSourceByID)
@@ -2347,6 +2348,7 @@ type titleContentView struct {
 	VolumeCount     int
 	Attaching       bool
 	CanManage       bool
+	Orphans         int
 }
 
 func (u *webUI) buildTitleContent(r *http.Request, title library.Title, tab string) titleContentView {
@@ -2383,6 +2385,12 @@ func (u *webUI) buildTitleContent(r *http.Request, title library.Title, tab stri
 	if tab == "chapters" {
 		view.ChaptersTable = u.buildChaptersTable(ctx, title, r.URL.Query())
 		view.ChapterCount = int64(view.ChaptersTable.Total)
+	}
+	if view.CanManage {
+		groups, _ := u.svc.OrphanChapters(ctx, title.ID)
+		for _, g := range groups {
+			view.Orphans += len(g.Chapters)
+		}
 	}
 	return view
 }
@@ -3795,6 +3803,24 @@ type orphanView struct {
 	Unlinked  string
 	Groups    []library.OrphanGroup
 	Unchecked []string
+}
+
+func (u *webUI) chapterOrphans(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		u.fail(w, err)
+		return
+	}
+	if !titleAllowed(r.Context(), u.svc, id) {
+		http.NotFound(w, r)
+		return
+	}
+	groups, err := u.svc.OrphanChapters(r.Context(), id)
+	if err != nil {
+		u.fail(w, err)
+		return
+	}
+	u.frag(w, "orphanChapters", orphanView{TitleID: id, Groups: groups})
 }
 
 func (u *webUI) chapterOrphansRemove(w http.ResponseWriter, r *http.Request) {

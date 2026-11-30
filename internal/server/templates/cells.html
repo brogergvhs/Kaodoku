@@ -807,6 +807,7 @@
               <p class="text-xs text-base-content/50">Whole chapter numbers. Files are deleted; chapters become missing.</p>
             </form>
           </details></li>
+          {{if .Orphans}}<li><button type="button" class="text-error" hx-get="/ui/library/{{.Title.ID}}/chapters/orphans" hx-target="#orphan-body" hx-swap="innerHTML" onclick="openLoading('orphan_modal')">{{template "iconTrash"}}Remove orphaned chapters<span class="badge badge-sm badge-ghost ml-auto">{{.Orphans}}</span></button></li>{{end}}
           {{end}}
           {{end}}
         </ul>

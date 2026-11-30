@@ -809,6 +809,10 @@ func (s *JobService) UnlinkTitleSource(ctx context.Context, id int64, url string
 	return s.lib.UnlinkSource(ctx, cfg, logSvc, id, url)
 }
 
+func (s *JobService) OrphanChapters(ctx context.Context, id int64) ([]library.OrphanGroup, error) {
+	return s.lib.OrphanChapters(ctx, id)
+}
+
 func (s *JobService) RemoveOrphanChapters(ctx context.Context, id int64, hosts []string) (int, error) {
 	return s.lib.RemoveOrphanChapters(ctx, id, hosts)
 }
