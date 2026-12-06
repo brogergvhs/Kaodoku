@@ -68,7 +68,7 @@ func searchQueryVars(query string, limit int, f SearchFilter) (string, map[strin
 		page = 1
 	}
 	varDefs := "$page: Int, $perPage: Int"
-	mediaArgs := "type: MANGA, format: MANGA"
+	mediaArgs := "type: MANGA, format_not: NOVEL"
 	vars := map[string]any{"page": page, "perPage": limit}
 	add := func(name, typ, arg string, val any) {
 		varDefs += ", $" + name + ": " + typ
