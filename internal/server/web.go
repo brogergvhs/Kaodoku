@@ -3310,6 +3310,7 @@ type searchResultsView struct {
 	Append    bool // page 2+: suppress the empty-state text
 	Error     bool
 	FetchFrom string // tracker whose suggestions load on request, in aggressive MangaBaka mode
+	Hidden    int
 }
 
 const searchPerPage = 18
@@ -3358,9 +3359,11 @@ func (u *webUI) search(w http.ResponseWriter, r *http.Request) {
 		fetched, more, err := u.svc.SearchManga(r.Context(), c.Provider, c.Q, searchPerPage, filter)
 		kept := allowedManga(r.Context(), filterManga(fetched, c))
 		if c.HideLibrary {
+			n := len(kept)
 			kept = slices.DeleteFunc(kept, func(x catalog.Manga) bool {
 				return slices.ContainsFunc(catalog.Keys(x), func(k string) bool { return inLibrary[k] > 0 })
 			})
+			view.Hidden += n - len(kept)
 		}
 		return kept, more, err
 	})

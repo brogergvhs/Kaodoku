@@ -148,6 +148,8 @@ func TestTrackerTemplatesRender(t *testing.T) {
 	expect(render("orphanChapters", orphanView{TitleID: 3, Groups: orphans}), `type="checkbox" class="checkbox checkbox-sm" name="host" value="a.test" checked`, "Chapter 7: Rain", "not on disk", "Remove selected")
 	expect(render("orphanChapters", orphanView{TitleID: 3, Unlinked: "Alpha", Groups: orphans, Unchecked: []string{"Beta"}}), "data-reload", `type="hidden" name="host" value="a.test"`, "check Beta, so", ">Keep<")
 
+	expect(render("searchResults", searchResultsView{Hidden: 1}), "1 match is already in your library")
+
 	banner := render("titleBanner", map[string]string{"Image": "", "Cover": "cover.jpg"})
 	expect(banner, `src="cover.jpg"`, "object-cover")
 }

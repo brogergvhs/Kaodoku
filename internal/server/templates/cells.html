@@ -605,6 +605,7 @@
   <button type="button" class="btn btn-xs btn-outline" hx-post="/ui/search" hx-include="#search-form" hx-vals='{"fetch": "1"}' hx-target="#search-results" hx-indicator="#search-spin">Fetch from {{.}}</button>
 </div>{{end}}
 {{if .Results.Items}}{{template "mangaResults" .Results}}
+{{else if and (not .Append) (not .NextPage) .Hidden}}<p class="py-2 text-sm text-base-content/60">Nothing new found. {{.Hidden}} {{if eq .Hidden 1}}match is{{else}}matches are{{end}} already in your library — turn off “Hide titles in my library” to show {{if eq .Hidden 1}}it{{else}}them{{end}}.</p>
 {{else if and (not .Append) (not .NextPage)}}{{template "mangaResults" .Results}}
 {{else if not .Append}}<p class="py-2 text-sm text-base-content/60">No matches on the first pages — “Show more” keeps scanning.</p>
 {{else if not .NextPage}}<p class="py-2 text-center text-sm text-base-content/60">End of results.</p>{{end}}
